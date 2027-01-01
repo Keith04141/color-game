@@ -515,6 +515,99 @@
       font-weight: 800;
     }
 
+    /* Photo review galleries */
+    .photo-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .photo-gallery-grid.single {
+      grid-template-columns: 1fr;
+    }
+
+    .photo-tile {
+      background: #f8fafc;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .photo-tile.me {
+      border-color: #fdba74;
+      background: #fff7ed;
+    }
+
+    .photo-tile img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+      background: #0f172a;
+    }
+
+    .photo-tile .no-photo {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e2e8f0;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .photo-tile-meta {
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .photo-tile-sub {
+      padding: 0 8px 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .tiny-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    .round-photo-group {
+      margin-bottom: 12px;
+    }
+
+    .round-photo-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .round-photo-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #334155;
+      margin: 0 0 6px;
+      padding: 4px 8px;
+      background: #f1f5f9;
+      border-radius: 8px;
+      display: inline-block;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -692,6 +785,11 @@
         <div class="leaderboard-list" id="res-leaderboard-list"></div>
       </div>
 
+      <div class="card" id="res-all-photos-card">
+        <div class="seg-label" id="res-all-photos-title">📸 本回合照片</div>
+        <div class="photo-gallery-grid" id="res-all-photos-list"></div>
+      </div>
+
       <div class="btn-row" style="margin-top:auto;">
         <button id="btn-back-menu" class="btn-main btn-white" type="button">回主選單</button>
         <button id="btn-next-or-again" class="btn-main btn-orange" type="button">下一回合</button>
@@ -732,6 +830,11 @@
         <div class="leaderboard-list" id="fin-summary-list" style="max-height:240px;"></div>
       </div>
 
+      <div class="card" id="fin-all-photos-card">
+        <div class="seg-label" id="fin-all-photos-title">🖼️ 所有回合照片總覽</div>
+        <div id="fin-all-photos-list" style="max-height:360px;overflow-y:auto;"></div>
+      </div>
+
       <div class="btn-row" style="margin-top:auto;">
         <button id="btn-fin-menu" class="btn-main btn-white" type="button">回主選單</button>
         <button id="btn-fin-again" class="btn-main btn-orange" type="button">🔁 再玩一局</button>
@@ -756,6 +859,7 @@
         roundScore: 0,
         totalScore: 0,
         myRoundScores: [],
+        myRoundPhotos: [],
         lastDelta: null,
         stream: null,
         hasCaptured: false,
@@ -784,6 +888,24 @@
       function rgbToHex(r, g, b) {
         const toHex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
         return ('#' + toHex(r) + toHex(g) + toHex(b)).toUpperCase();
+      }
+
+      function createThumbnailDataUrl() {
+        try {
+          if (!state.hasCaptured || !el.canvas || !el.canvas.width || !el.canvas.height) return null;
+          const maxW = 240;
+          const scale = Math.min(1, maxW / el.canvas.width);
+          const tw = Math.max(1, Math.round(el.canvas.width * scale));
+          const th = Math.max(1, Math.round(el.canvas.height * scale));
+          const tmp = document.createElement('canvas');
+          tmp.width = tw;
+          tmp.height = th;
+          const tctx = tmp.getContext('2d');
+          tctx.drawImage(el.canvas, 0, 0, tw, th);
+          return tmp.toDataURL('image/jpeg', 0.55);
+        } catch (e) {
+          return null;
+        }
       }
 
       function randomVibrantRGB() {
@@ -1181,17 +1303,25 @@
         }
         state.totalScore += state.roundScore;
         state.myRoundScores[state.currentRound - 1] = state.roundScore;
+        const myPhoto = createThumbnailDataUrl();
+        const myHex = state.pickedColor ? rgbToHex(state.pickedColor.r, state.pickedColor.g, state.pickedColor.b) : '#9CA3AF';
+        state.myRoundPhotos[state.currentRound - 1] = {
+          photo: myPhoto,
+          score: state.roundScore,
+          colorHex: myHex
+        };
         sfxResult(state.roundScore);
 
         if (state.isMultiplayer) {
           const me = state.players.find((p) => p.id === state.myId);
-          const myHex = state.pickedColor ? rgbToHex(state.pickedColor.r, state.pickedColor.g, state.pickedColor.b) : '#9CA3AF';
           if (me) {
             me.lastScore = state.roundScore;
             me.score = state.totalScore;
             me.colorHex = myHex;
             if (!Array.isArray(me.roundScores)) me.roundScores = [];
             me.roundScores[state.currentRound - 1] = state.roundScore;
+            if (!Array.isArray(me.roundPhotos)) me.roundPhotos = [];
+            me.roundPhotos[state.currentRound - 1] = { photo: myPhoto, score: state.roundScore, colorHex: myHex };
           }
           if (!state.submittedIds.includes(state.myId)) {
             state.submittedIds.push(state.myId);
@@ -1202,7 +1332,7 @@
                 const simPts = Math.floor(Math.pow(Math.random(), 0.7) * 100);
                 p.lastScore = simPts;
                 p.score += simPts;
-                if (!Array.isArray(p.roundScores)) p.roundScores = [];
+                if (!Array.isArray(p.roundScores)) p.roundScores = []; p.roundPhotos = [];
                 p.roundScores[state.currentRound - 1] = simPts;
                 if (!state.submittedIds.includes(p.id)) state.submittedIds.push(p.id);
               }
@@ -1280,6 +1410,7 @@
             renderLeaderboard();
           }
         }
+        renderRoundPhotosGallery();
 
         if (el.btnNextOrAgain) {
           if (!state.isMultiplayer) {
@@ -1329,6 +1460,88 @@
             <div style="font-size:11px;font-weight:700;color:var(--text-sub);">${roundsText}</div>
           </div>`;
         }).join('');
+      }
+
+      function renderPhotoTileHtml(name, score, colorHex, photo, isMe) {
+        const safeHex = colorHex || '#9CA3AF';
+        const imgHtml = photo
+          ? `<img src="${photo}" alt="${escapeHtml(name)}" loading="lazy" />`
+          : `<div class="no-photo">未拍照</div>`;
+        return `<div class="photo-tile ${isMe ? 'me' : ''}">
+          ${imgHtml}
+          <div class="photo-tile-meta">
+            <span>${escapeHtml(name)}${isMe ? ' (你)' : ''}</span>
+            <span style="color:var(--orange);">${score !== undefined && score !== null ? score : '-'} 分</span>
+          </div>
+          <div class="photo-tile-sub">
+            <span class="tiny-dot" style="background:${safeHex};"></span>
+            <span>${escapeHtml(safeHex)}</span>
+          </div>
+        </div>`;
+      }
+
+      function renderRoundPhotosGallery() {
+        if (!el.resAllPhotosCard || !el.resAllPhotosList) return;
+        const rIdx = state.currentRound - 1;
+        if (state.isMultiplayer) {
+          if (el.resAllPhotosTitle) el.resAllPhotosTitle.textContent = `📸 第 ${state.currentRound} 回合所有玩家照片`;
+          el.resAllPhotosList.classList.remove('single');
+          const cards = state.players.map((p) => {
+            const entry = Array.isArray(p.roundPhotos) ? p.roundPhotos[rIdx] : null;
+            const photo = entry ? entry.photo : null;
+            const score = entry && entry.score !== undefined ? entry.score : (Array.isArray(p.roundScores) ? p.roundScores[rIdx] : null);
+            const hex = entry && entry.colorHex ? entry.colorHex : p.colorHex;
+            return renderPhotoTileHtml(p.name, score, hex, photo, p.id === state.myId);
+          });
+          el.resAllPhotosList.innerHTML = cards.join('');
+        } else {
+          if (el.resAllPhotosTitle) el.resAllPhotosTitle.textContent = `📸 第 ${state.currentRound} 回合照片回顧`;
+          el.resAllPhotosList.classList.add('single');
+          const entry = state.myRoundPhotos[rIdx];
+          el.resAllPhotosList.innerHTML = renderPhotoTileHtml(
+            '你',
+            entry ? entry.score : state.roundScore,
+            entry ? entry.colorHex : (state.pickedColor ? rgbToHex(state.pickedColor.r, state.pickedColor.g, state.pickedColor.b) : '#9CA3AF'),
+            entry ? entry.photo : null,
+            true
+          );
+        }
+      }
+
+      function renderFinishPhotosGallery() {
+        if (!el.finAllPhotosCard || !el.finAllPhotosList) return;
+        if (state.isMultiplayer) {
+          if (el.finAllPhotosTitle) el.finAllPhotosTitle.textContent = '🖼️ 所有玩家各回合照片總覽';
+          const groups = [];
+          for (let r = 0; r < state.totalRounds; r++) {
+            const tiles = state.players.map((p) => {
+              const entry = Array.isArray(p.roundPhotos) ? p.roundPhotos[r] : null;
+              const photo = entry ? entry.photo : null;
+              const score = entry && entry.score !== undefined ? entry.score : (Array.isArray(p.roundScores) ? p.roundScores[r] : null);
+              const hex = entry && entry.colorHex ? entry.colorHex : '#9CA3AF';
+              return renderPhotoTileHtml(p.name, score, hex, photo, p.id === state.myId);
+            });
+            groups.push(`<div class="round-photo-group">
+              <div class="round-photo-title">第 ${r + 1} 回合</div>
+              <div class="photo-gallery-grid">${tiles.join('')}</div>
+            </div>`);
+          }
+          el.finAllPhotosList.innerHTML = groups.join('');
+        } else {
+          if (el.finAllPhotosTitle) el.finAllPhotosTitle.textContent = '🖼️ 所有回合照片回顧';
+          const tiles = [];
+          for (let r = 0; r < state.totalRounds; r++) {
+            const entry = state.myRoundPhotos[r];
+            tiles.push(renderPhotoTileHtml(
+              `第 ${r + 1} 回合`,
+              entry ? entry.score : (state.myRoundScores[r] ?? 0),
+              entry ? entry.colorHex : '#9CA3AF',
+              entry ? entry.photo : null,
+              true
+            ));
+          }
+          el.finAllPhotosList.innerHTML = `<div class="photo-gallery-grid">${tiles.join('')}</div>`;
+        }
       }
 
       function renderFinishScreen() {
@@ -1391,6 +1604,8 @@
             el.finSummaryList.innerHTML = rows.join('');
           }
         }
+
+        renderFinishPhotosGallery();
 
         if (el.btnFinAgain) {
           if (!state.isMultiplayer) {
@@ -1513,6 +1728,12 @@
               if (!Array.isArray(p.roundScores)) p.roundScores = [];
               p.roundScores[data.round - 1] = data.lastScore;
             }
+            if (Array.isArray(data.roundPhotos)) {
+              p.roundPhotos = data.roundPhotos;
+            } else if (data.round && data.photo !== undefined) {
+              if (!Array.isArray(p.roundPhotos)) p.roundPhotos = [];
+              p.roundPhotos[data.round - 1] = { photo: data.photo, score: data.lastScore, colorHex: data.colorHex };
+            }
           }
           if (data.round === state.currentRound && !state.submittedIds.includes(data.id)) {
             state.submittedIds.push(data.id);
@@ -1594,7 +1815,7 @@
                 state.totalRounds = data.totalRounds;
                 state.roundDuration = data.roundDuration;
                 state.currentRound = data.currentRound;
-                if (data.currentRound === 1) { state.totalScore = 0; state.myRoundScores = []; }
+                if (data.currentRound === 1) { state.totalScore = 0; state.myRoundScores = []; state.myRoundPhotos = []; }
                 startRound(data.targetColor);
               }
             });
@@ -1613,7 +1834,7 @@
           broadcast({ type: 'players', players: state.players });
         } else if (state.hostConn && state.hostConn.open) {
           const meObj = state.players.find((p) => p.id === state.myId);
-          state.hostConn.send({ type: 'score', id: state.myId, lastScore, score: totalScore, colorHex, round: state.currentRound, roundScores: meObj && Array.isArray(meObj.roundScores) ? meObj.roundScores : [] });
+          state.hostConn.send({ type: 'score', id: state.myId, lastScore, score: totalScore, colorHex, round: state.currentRound, roundScores: meObj && Array.isArray(meObj.roundScores) ? meObj.roundScores : [], photo: (meObj && Array.isArray(meObj.roundPhotos) && meObj.roundPhotos[state.currentRound - 1]) ? meObj.roundPhotos[state.currentRound - 1].photo : null });
         }
       }
 
@@ -1690,6 +1911,9 @@
           resLeaderboardCard: document.getElementById('res-leaderboard-card'),
           resLeaderboardTitle: document.getElementById('res-leaderboard-title'),
           resLeaderboardList: document.getElementById('res-leaderboard-list'),
+          resAllPhotosCard: document.getElementById('res-all-photos-card'),
+          resAllPhotosTitle: document.getElementById('res-all-photos-title'),
+          resAllPhotosList: document.getElementById('res-all-photos-list'),
           btnBackMenu: document.getElementById('btn-back-menu'),
           btnNextOrAgain: document.getElementById('btn-next-or-again'),
           finRoundsLabel: document.getElementById('fin-rounds-label'),
@@ -1702,6 +1926,9 @@
           finWaitFill: document.getElementById('fin-wait-fill'),
           finSummaryTitle: document.getElementById('fin-summary-title'),
           finSummaryList: document.getElementById('fin-summary-list'),
+          finAllPhotosCard: document.getElementById('fin-all-photos-card'),
+          finAllPhotosTitle: document.getElementById('fin-all-photos-title'),
+          finAllPhotosList: document.getElementById('fin-all-photos-list'),
           btnFinMenu: document.getElementById('btn-fin-menu'),
           btnFinAgain: document.getElementById('btn-fin-again')
         };
@@ -1738,7 +1965,7 @@
           state.isSimMode = false;
           state.currentRound = 1;
           state.totalScore = 0;
-          state.myRoundScores = [];
+          state.myRoundScores = []; state.myRoundPhotos = [];
           startRound();
         });
 
@@ -1773,8 +2000,8 @@
           sfxClick();
           state.currentRound = 1;
           state.totalScore = 0;
-          state.myRoundScores = [];
-          state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; });
+          state.myRoundScores = []; state.myRoundPhotos = [];
+          state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; p.roundPhotos = []; });
           const target = randomVibrantRGB();
           if (!state.isSimMode) {
             broadcast({
@@ -1847,7 +2074,7 @@
             state.currentRound = 1;
             state.totalScore = 0;
             if (state.isMultiplayer) {
-              state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; });
+              state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; p.roundPhotos = []; });
             }
           } else {
             state.currentRound += 1;
@@ -1877,9 +2104,9 @@
           sfxClick();
           state.currentRound = 1;
           state.totalScore = 0;
-          state.myRoundScores = [];
+          state.myRoundScores = []; state.myRoundPhotos = [];
           if (state.isMultiplayer) {
-            state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; });
+            state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; p.roundPhotos = []; });
           }
           const target = randomVibrantRGB();
           if (state.isMultiplayer && state.isHost && !state.isSimMode) {
