@@ -1008,6 +1008,115 @@
       function captureFrameFromVideo() {
         if (!el.video || !el.canvas) return;
         const vw = el.video.videoWidth || 640;
+        const vh = el.video.videoHeight || 480;
+        const maxDim = 720;
+        const scale = Math.min(1, maxDim / Math.max(vw, vh));
+        const cw = Math.max(1, Math.round(vw * scale));
+        const ch = Math.max(1, Math.round(vh * scale));
+
+        el.canvas.width = cw;
+        el.canvas.height = ch;
+        const ctx = el.canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(el.video, 0, 0, cw, ch);
+
+        sfxShutter();
+        stopCamera();
+        state.hasCaptured = true;
+        el.video.style.display = 'none';
+        el.canvas.style.display = 'block';
+        if (el.shutterWrap) el.shutterWrap.style.display = 'none';
+        if (el.photoModeBadge) el.photoModeBadge.style.display = 'none';
+        if (el.btnCaptureOrRetake) el.btnCaptureOrRetake.textContent = '🔄 重拍';
+
+        const centerRGB = sampleAverageRGB(ctx, cw, ch, cw / 2, ch / 2, 5);
+        requestAnimationFrame(() => applyPickedColor(centerRGB, 0.5, 0.5));
+      }
+
+      function sampleAtPointer(ev) {
+        if (!state.hasCaptured || !el.canvas) return;
+        const rect = el.canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const clientX = ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches && ev.touches[0] ? ev.touches[0].clientY : ev.clientY;
+        const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+        const cx = Math.floor(nx * el.canvas.width);
+        const cy = Math.floor(ny * el.canvas.height);
+        const ctx = el.canvas.getContext('2d', { willReadFrequently: true });
+        const rgb = sampleAverageRGB(ctx, el.canvas.width, el.canvas.height, cx, cy, 5);
+        applyPickedColor(rgb, nx, ny);
+      }
+
+      function startReticleDrag(ev) {
+        if (!state.hasCaptured || !el.canvas) return;
+        state.isDraggingReticle = true;
+        if (el.sampleRing) el.sampleRing.classList.add('dragging');
+        if (ev.target && ev.target.setPointerCapture && ev.pointerId !== undefined) {
+          try { ev.target.setPointerCapture(ev.pointerId); } catch (e) {}
+        }
+        sampleAtPointer(ev);
+        sfxClick();
+      }
+
+      function moveReticleDrag(ev) {
+        if (!state.isDraggingReticle) return;
+        sampleAtPointer(ev);
+      }
+
+      function endReticleDrag(ev) {
+        if (!state.isDraggingReticle) return;
+        state.isDraggingReticle = false;
+        if (el.sampleRing) el.sampleRing.classList.remove('dragging');
+        if (ev.target && ev.target.releasePointerCapture && ev.pointerId !== undefined) {
+          try { ev.target.releasePointerCapture(ev.pointerId); } catch (e) {}
+        }
+      }
+
+      // -------------------- Timer & Round Flow --------------------
+      function stopTimer() {
+        if (state.timerId !== null) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      function updateTimerUI() {
+        if (el.hudTimer) {
+          el.hudTimer.textContent = `⏱ ${state.timeLeft}s`;
+          el.hudTimer.style.color = state.timeLeft <= 5 ? '#ef4444' : '#1f2937';
+        }
+        if (el.timerFill) {
+          const pct = Math.max(0, Math.min(100, (state.timeLeft / Math.max(1, state.roundDuration)) * 100));
+          el.timerFill.style.width = pct + '%';
+          el.timerFill.style.backgroundColor = state.timeLeft <= 5 ? '#ef4444' : '#ff7a00';
+        }
+      }
+
+      function startRound(customTarget) {
+        stopTimer();
+        state.pickedColor = null;
+        state.targetColor = customTarget || randomVibrantRGB();
+        state.timeLeft = state.roundDuration;
+
+        const targetHex = rgbToHex(state.targetColor.r, state.targetColor.g, state.targetColor.b);
+        if (el.targetSwatch) el.targetSwatch.style.background = targetHex;
+        if (el.targetHex) el.targetHex.textContent = targetHex;
+        if (el.hudRound) el.hudRound.textContent = `第 ${state.currentRound} / ${state.totalRounds} 回合`;
+
+        updateTimerUI();
+        showScreen('screen-game');
+        startCamera();
+
+        state.timerId = setInterval(() => {
+          state.timeLeft -= 1;
+          updateTimerUI();
+          if (state.timeLeft <= 5 && state.timeLeft > 0) sfxTick();
+          if (state.timeLeft <= 0) {
+            submitRound();
+          }
+        }, 1000);
+      }
+
       function createThumbnailDataUrl(sourceCanvas, maxDim) {
         try {
           if (!sourceCanvas || !sourceCanvas.width || !sourceCanvas.height) return null;
