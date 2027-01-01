@@ -1177,7 +1177,7 @@
         }
 
         if (el.btnNextOrAgain) {
-          if (!state.isMultiplayer || state.isHost) {
+          if (!state.isMultiplayer) {
             el.btnNextOrAgain.disabled = false;
             el.btnNextOrAgain.style.opacity = '1';
             el.btnNextOrAgain.textContent = isFinal ? '🔁 再玩一局' : '➡️ 下一回合';
@@ -1185,10 +1185,14 @@
             el.btnNextOrAgain.disabled = true;
             el.btnNextOrAgain.style.opacity = '0.45';
             el.btnNextOrAgain.textContent = `等待中 (${doneCount}/${totalCount})`;
-          } else {
+          } else if (!state.isHost) {
             el.btnNextOrAgain.disabled = true;
             el.btnNextOrAgain.style.opacity = '0.45';
             el.btnNextOrAgain.textContent = isFinal ? '等待房主重開…' : '等待房主開始下一回合…';
+          } else {
+            el.btnNextOrAgain.disabled = false;
+            el.btnNextOrAgain.style.opacity = '1';
+            el.btnNextOrAgain.textContent = isFinal ? '🔁 再玩一局' : '➡️ 下一回合';
           }
         }
       }
@@ -1610,7 +1614,7 @@
         });
 
         bindClick(el.btnNextOrAgain, () => {
-          if (state.isMultiplayer && !state.isHost) return;
+          if (state.isMultiplayer && (!state.roundComplete || !state.isHost)) return;
           sfxClick();
           if (state.currentRound >= state.totalRounds) {
             state.currentRound = 1;
