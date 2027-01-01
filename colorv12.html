@@ -48,6 +48,12 @@
       -webkit-user-select: none;
     }
 
+    button:disabled {
+      pointer-events: none !important;
+      opacity: 0.45 !important;
+      cursor: not-allowed;
+    }
+
     input {
       user-select: text;
       -webkit-user-select: text;
@@ -88,7 +94,6 @@
       padding: 14px 16px;
       box-shadow: var(--shadow);
       border: 2px solid rgba(255, 255, 255, 0.9);
-      flex-shrink: 0;
     }
 
     .top-bar {
@@ -125,7 +130,6 @@
       transition: transform 0.08s ease;
       position: relative;
       z-index: 10;
-      flex-shrink: 0;
     }
 
     .btn-main:active { transform: translateY(3px); }
@@ -142,7 +146,6 @@
     .hero-title {
       text-align: center;
       margin: 8px 0 4px;
-      flex-shrink: 0;
     }
 
     .hero-title h1 {
@@ -316,23 +319,24 @@
 
     .sample-ring {
       position: absolute;
-      width: 28px;
-      height: 28px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       border: 3px solid #fff;
       box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.3);
       transform: translate(-50%, -50%);
       pointer-events: auto;
-      cursor: grab;
       touch-action: none;
-      transition: transform 0.08s ease;
+      cursor: grab;
       display: none;
       z-index: 6;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
     }
 
     .sample-ring.dragging {
       cursor: grabbing;
       transform: translate(-50%, -50%) scale(1.25);
+      box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.7), 0 6px 16px rgba(0, 0, 0, 0.4);
     }
 
     .cam-fallback {
@@ -584,7 +588,7 @@
         </div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto;">
         <button id="btn-mp-create" class="btn-main btn-blue" type="button">📡 建立房間並產生 QR Code</button>
         <button id="btn-mp-sim" class="btn-main btn-white" type="button">🤖 模擬 10 人派對測試</button>
         <button id="btn-mp-start" class="btn-main btn-orange hidden" type="button">🎮 房主開始遊戲</button>
@@ -672,16 +676,20 @@
       <div class="card hidden" id="res-wait-card" style="text-align:center;background:#eff6ff;border-color:#bfdbfe;">
         <div id="res-wait-text" style="font-size:14px;font-weight:800;color:#1d4ed8;">⏳ 等待其他玩家完成本回合… (1/2)</div>
         <div id="res-wait-sub" style="font-size:12px;font-weight:700;color:#64748b;margin-top:4px;">所有玩家完成後才能進入下一回合</div>
+        <div style="margin-top:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#1e40af;margin-bottom:4px;">
+            <span>剩餘時間</span>
+            <span id="res-wait-timer">⏱ 30s</span>
+          </div>
+          <div class="timer-track" style="height:8px;background:#dbeafe;">
+            <div id="res-wait-fill" class="timer-fill" style="background:#2563eb;"></div>
+          </div>
+        </div>
       </div>
 
       <div class="card hidden" id="res-leaderboard-card">
         <div class="seg-label" id="res-leaderboard-title">🏆 即時排行榜</div>
         <div class="leaderboard-list" id="res-leaderboard-list"></div>
-      </div>
-
-      <div class="card hidden" id="res-all-photos-card">
-        <div class="seg-label">📸 本回合所有玩家照片</div>
-        <div id="res-all-photos-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-height:260px;overflow-y:auto;"></div>
       </div>
 
       <div class="btn-row" style="margin-top:auto;">
@@ -708,21 +716,20 @@
       <div class="card hidden" id="fin-wait-card" style="text-align:center;background:#eff6ff;border-color:#bfdbfe;">
         <div id="fin-wait-text" style="font-size:14px;font-weight:800;color:#1d4ed8;">⏳ 等待其他玩家完成最後一回合…</div>
         <div style="font-size:12px;font-weight:700;color:#64748b;margin-top:4px;">所有玩家完成後才能再玩一局</div>
+        <div style="margin-top:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#1e40af;margin-bottom:4px;">
+            <span>剩餘時間</span>
+            <span id="fin-wait-timer">⏱ 30s</span>
+          </div>
+          <div class="timer-track" style="height:8px;background:#dbeafe;">
+            <div id="fin-wait-fill" class="timer-fill" style="background:#2563eb;"></div>
+          </div>
+        </div>
       </div>
 
       <div class="card" id="fin-summary-card">
         <div class="seg-label" id="fin-summary-title">📊 各回合分數總覽</div>
         <div class="leaderboard-list" id="fin-summary-list" style="max-height:240px;"></div>
-      </div>
-
-      <div class="card hidden" id="fin-history-card">
-        <div class="seg-label">📸 我的各回合紀錄</div>
-        <div id="fin-history-list" style="display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;"></div>
-      </div>
-
-      <div class="card hidden" id="fin-all-photos-card">
-        <div class="seg-label">🖼️ 所有玩家各回合照片總覽</div>
-        <div id="fin-all-photos-list" style="display:flex;flex-direction:column;gap:12px;max-height:360px;overflow-y:auto;"></div>
       </div>
 
       <div class="btn-row" style="margin-top:auto;">
@@ -749,16 +756,18 @@
         roundScore: 0,
         totalScore: 0,
         myRoundScores: [],
-        myRoundHistory: [],
         lastDelta: null,
         stream: null,
         hasCaptured: false,
         isDraggingReticle: false,
-        lastNormX: 0.5,
-        lastNormY: 0.5,
+        pickedNormX: 0.5,
+        pickedNormY: 0.5,
         isMultiplayer: false,
         isSimMode: false,
         isHost: false,
+        roundComplete: false,
+        hasSubmitted: false,
+        submittedIds: [],
         roomCode: '',
         peer: null,
         conns: [],
@@ -798,6 +807,23 @@
         return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
       }
 
+      function generateDistinctTargetColor(prevColor) {
+        if (!prevColor) return randomVibrantRGB();
+        let best = randomVibrantRGB();
+        let bestDist = calculateRedmeanDistance(best, prevColor);
+        const minDist = 300;
+        for (let i = 0; i < 20; i++) {
+          const candidate = randomVibrantRGB();
+          const dist = calculateRedmeanDistance(candidate, prevColor);
+          if (dist >= minDist) return candidate;
+          if (dist > bestDist) {
+            best = candidate;
+            bestDist = dist;
+          }
+        }
+        return best;
+      }
+
       function calculateRedmeanDistance(c1, c2) {
         const rMean = (c1.r + c2.r) / 2;
         const dR = c1.r - c2.r;
@@ -812,8 +838,8 @@
 
       function calculateRedmeanScore(c1, c2) {
         const d = calculateRedmeanDistance(c1, c2);
-        const normalized = Math.max(0, 1 - d / 380);
-        return Math.round(100 * Math.pow(normalized, 2.4));
+        const normalized = Math.max(0, 1 - d / 450);
+        return Math.round(100 * Math.pow(normalized, 1.6));
       }
 
       function getRank(score) {
@@ -974,10 +1000,19 @@
         };
       }
 
+      function positionReticle(normX, normY) {
+        if (el.sampleRing && el.canvas && el.stageBox) {
+          const rect = el.canvas.getBoundingClientRect();
+          const boxRect = el.stageBox.getBoundingClientRect();
+          el.sampleRing.style.left = (rect.left - boxRect.left + normX * rect.width) + 'px';
+          el.sampleRing.style.top = (rect.top - boxRect.top + normY * rect.height) + 'px';
+        }
+      }
+
       function applyPickedColor(rgb, normX, normY) {
         state.pickedColor = rgb;
-        state.lastNormX = normX;
-        state.lastNormY = normY;
+        state.pickedNormX = normX;
+        state.pickedNormY = normY;
         const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
         if (el.pickedSwatch) el.pickedSwatch.style.background = hex;
         if (el.pickedText) el.pickedText.textContent = `已取色：${hex}`;
@@ -987,22 +1022,10 @@
           el.btnSubmit.style.opacity = '1';
         }
         if (el.sampleRing && el.canvas && el.stageBox) {
-          const rect = el.canvas.getBoundingClientRect();
-          const boxRect = el.stageBox.getBoundingClientRect();
-          el.sampleRing.style.left = (rect.left - boxRect.left + normX * rect.width) + 'px';
-          el.sampleRing.style.top = (rect.top - boxRect.top + normY * rect.height) + 'px';
+          positionReticle(normX, normY);
           el.sampleRing.style.background = hex;
           el.sampleRing.style.display = 'block';
         }
-      }
-
-      function repositionReticle() {
-        if (!state.hasCaptured || !state.pickedColor || !el.sampleRing || !el.canvas || !el.stageBox) return;
-        const rect = el.canvas.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const boxRect = el.stageBox.getBoundingClientRect();
-        el.sampleRing.style.left = (rect.left - boxRect.left + state.lastNormX * rect.width) + 'px';
-        el.sampleRing.style.top = (rect.top - boxRect.top + state.lastNormY * rect.height) + 'px';
       }
 
       function captureFrameFromVideo() {
@@ -1032,7 +1055,7 @@
         requestAnimationFrame(() => applyPickedColor(centerRGB, 0.5, 0.5));
       }
 
-      function sampleAtPointer(ev) {
+      function sampleAtPointer(ev, playSound) {
         if (!state.hasCaptured || !el.canvas) return;
         const rect = el.canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
@@ -1044,6 +1067,7 @@
         const cy = Math.floor(ny * el.canvas.height);
         const ctx = el.canvas.getContext('2d', { willReadFrequently: true });
         const rgb = sampleAverageRGB(ctx, el.canvas.width, el.canvas.height, cx, cy, 5);
+        if (playSound) sfxClick();
         applyPickedColor(rgb, nx, ny);
       }
 
@@ -1054,13 +1078,12 @@
         if (ev.target && ev.target.setPointerCapture && ev.pointerId !== undefined) {
           try { ev.target.setPointerCapture(ev.pointerId); } catch (e) {}
         }
-        sampleAtPointer(ev);
-        sfxClick();
+        sampleAtPointer(ev, true);
       }
 
       function moveReticleDrag(ev) {
         if (!state.isDraggingReticle) return;
-        sampleAtPointer(ev);
+        sampleAtPointer(ev, false);
       }
 
       function endReticleDrag(ev) {
@@ -1081,21 +1104,42 @@
       }
 
       function updateTimerUI() {
+        const safeLeft = Math.max(0, state.timeLeft);
+        const pct = Math.max(0, Math.min(100, (safeLeft / Math.max(1, state.roundDuration)) * 100));
+        const isLow = safeLeft <= 5;
         if (el.hudTimer) {
-          el.hudTimer.textContent = `⏱ ${state.timeLeft}s`;
-          el.hudTimer.style.color = state.timeLeft <= 5 ? '#ef4444' : '#1f2937';
+          el.hudTimer.textContent = `⏱ ${safeLeft}s`;
+          el.hudTimer.style.color = isLow ? '#ef4444' : '#1f2937';
         }
         if (el.timerFill) {
-          const pct = Math.max(0, Math.min(100, (state.timeLeft / Math.max(1, state.roundDuration)) * 100));
           el.timerFill.style.width = pct + '%';
-          el.timerFill.style.backgroundColor = state.timeLeft <= 5 ? '#ef4444' : '#ff7a00';
+          el.timerFill.style.backgroundColor = isLow ? '#ef4444' : '#ff7a00';
+        }
+        if (el.resWaitTimer) {
+          el.resWaitTimer.textContent = `⏱ ${safeLeft}s`;
+          el.resWaitTimer.style.color = isLow ? '#ef4444' : '#1e40af';
+        }
+        if (el.resWaitFill) {
+          el.resWaitFill.style.width = pct + '%';
+          el.resWaitFill.style.backgroundColor = isLow ? '#ef4444' : '#2563eb';
+        }
+        if (el.finWaitTimer) {
+          el.finWaitTimer.textContent = `⏱ ${safeLeft}s`;
+          el.finWaitTimer.style.color = isLow ? '#ef4444' : '#1e40af';
+        }
+        if (el.finWaitFill) {
+          el.finWaitFill.style.width = pct + '%';
+          el.finWaitFill.style.backgroundColor = isLow ? '#ef4444' : '#2563eb';
         }
       }
 
       function startRound(customTarget) {
         stopTimer();
         state.pickedColor = null;
-        state.targetColor = customTarget || randomVibrantRGB();
+        state.roundComplete = false;
+        state.hasSubmitted = false;
+        state.submittedIds = [];
+        state.targetColor = customTarget || generateDistinctTargetColor(state.currentRound > 1 ? state.targetColor : null);
         state.timeLeft = state.roundDuration;
 
         const targetHex = rgbToHex(state.targetColor.r, state.targetColor.g, state.targetColor.b);
@@ -1110,127 +1154,22 @@
         state.timerId = setInterval(() => {
           state.timeLeft -= 1;
           updateTimerUI();
-          if (state.timeLeft <= 5 && state.timeLeft > 0) sfxTick();
+          if (!state.hasSubmitted && state.timeLeft <= 5 && state.timeLeft > 0) sfxTick();
           if (state.timeLeft <= 0) {
-            submitRound();
+            stopTimer();
+            if (!state.hasSubmitted) {
+              submitRound();
+            }
           }
         }, 1000);
       }
 
-      function createThumbnailDataUrl(sourceCanvas, maxDim) {
-        try {
-          if (!sourceCanvas || !sourceCanvas.width || !sourceCanvas.height) return null;
-          const limit = maxDim || 180;
-          const scale = Math.min(1, limit / Math.max(sourceCanvas.width, sourceCanvas.height));
-          const tw = Math.max(1, Math.round(sourceCanvas.width * scale));
-          const th = Math.max(1, Math.round(sourceCanvas.height * scale));
-          const tmp = document.createElement('canvas');
-          tmp.width = tw;
-          tmp.height = th;
-          const tctx = tmp.getContext('2d');
-          tctx.drawImage(sourceCanvas, 0, 0, tw, th);
-          return tmp.toDataURL('image/jpeg', 0.52);
-        } catch (e) {
-          return null;
-        }
-      }
-
-      function renderRoundPhotosGallery() {
-        if (!el.resAllPhotosCard || !el.resAllPhotosGrid) return;
-        const rIdx = state.currentRound - 1;
-        el.resAllPhotosCard.classList.remove('hidden');
-
-        if (!state.isMultiplayer) {
-          const entry = state.myRoundHistory[rIdx] || null;
-          const photoUrl = entry && entry.photoUrl ? entry.photoUrl : null;
-          const pickedHex = entry && entry.pickedHex ? entry.pickedHex : null;
-          const scoreVal = entry && entry.score !== undefined ? entry.score : state.roundScore;
-          const photoHtml = photoUrl
-            ? `<img src="${photoUrl}" alt="第 ${state.currentRound} 回合照片" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px;border:2px solid #e2e8f0;display:block;background:#0f172a;" />`
-            : `<div style="width:100%;height:120px;border-radius:12px;background:#f1f5f9;border:2px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#94a3b8;">未拍照</div>`;
-          el.resAllPhotosGrid.style.gridTemplateColumns = '1fr';
-          el.resAllPhotosGrid.innerHTML = `<div style="background:#fff7ed;border:2px solid #fdba74;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;">
-            ${photoHtml}
-            <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:900;">
-              <span>第 ${state.currentRound} 回合照片</span>
-              <span style="color:var(--orange);flex-shrink:0;">${scoreVal} 分</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--text-sub);font-family:monospace;">
-              <span style="width:12px;height:12px;border-radius:4px;background:${pickedHex || '#9ca3af'};border:1px solid #cbd5e1;display:inline-block;"></span>
-              <span>${pickedHex || '未拍攝'}</span>
-            </div>
-          </div>`;
-          return;
-        }
-
-        el.resAllPhotosGrid.style.gridTemplateColumns = 'repeat(2,1fr)';
-        el.resAllPhotosGrid.innerHTML = state.players.map((p) => {
-          const isMe = p.id === state.myId;
-          const entry = p.roundHistory && p.roundHistory[rIdx] ? p.roundHistory[rIdx] : null;
-          const photoUrl = entry && entry.photoUrl ? entry.photoUrl : null;
-          const pickedHex = entry && entry.pickedHex ? entry.pickedHex : (p.colorHex && p.colorHex !== '#9CA3AF' ? p.colorHex : null);
-          const scoreVal = entry && entry.score !== undefined ? entry.score : (p.lastScore || 0);
-          const photoHtml = photoUrl
-            ? `<img src="${photoUrl}" alt="${escapeHtml(p.name)} 照片" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:2px solid #e2e8f0;display:block;" />`
-            : `<div style="width:100%;aspect-ratio:1/1;border-radius:10px;background:#f1f5f9;border:2px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#94a3b8;">未拍照</div>`;
-          return `<div style="background:${isMe ? '#fff7ed' : '#f8fafc'};border:2px solid ${isMe ? '#fdba74' : '#e2e8f0'};border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;">
-            ${photoHtml}
-            <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:900;">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}${isMe ? ' (你)' : ''}</span>
-              <span style="color:var(--orange);flex-shrink:0;">${scoreVal}分</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--text-sub);font-family:monospace;">
-              <span style="width:12px;height:12px;border-radius:4px;background:${pickedHex || '#9ca3af'};border:1px solid #cbd5e1;display:inline-block;"></span>
-              <span>${pickedHex || '未拍攝'}</span>
-            </div>
-          </div>`;
-        }).join('');
-      }
-
-      function renderAllPlayersFinishGallery() {
-        if (!el.finAllPhotosCard || !el.finAllPhotosList) return;
-        if (!state.isMultiplayer) {
-          el.finAllPhotosCard.classList.add('hidden');
-          return;
-        }
-        el.finAllPhotosCard.classList.remove('hidden');
-
-        const sections = [];
-        for (let r = 0; r < state.totalRounds; r++) {
-          const cards = state.players.map((p) => {
-            const isMe = p.id === state.myId;
-            const entry = p.roundHistory && p.roundHistory[r] ? p.roundHistory[r] : null;
-            const photoUrl = entry && entry.photoUrl ? entry.photoUrl : null;
-            const pickedHex = entry && entry.pickedHex ? entry.pickedHex : null;
-            const scoreVal = entry && entry.score !== undefined ? entry.score : '-';
-            const photoHtml = photoUrl
-              ? `<img src="${photoUrl}" alt="${escapeHtml(p.name)} 第${r + 1}回合" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:2px solid #e2e8f0;display:block;" />`
-              : `<div style="width:100%;aspect-ratio:1/1;border-radius:10px;background:#f1f5f9;border:2px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#94a3b8;">未拍照</div>`;
-            return `<div style="background:${isMe ? '#fff7ed' : '#f8fafc'};border:2px solid ${isMe ? '#fdba74' : '#e2e8f0'};border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;">
-              ${photoHtml}
-              <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:900;">
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}${isMe ? '(你)' : ''}</span>
-                <span style="color:var(--orange);flex-shrink:0;">${scoreVal}分</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--text-sub);font-family:monospace;">
-                <span style="width:10px;height:10px;border-radius:3px;background:${pickedHex || '#9ca3af'};border:1px solid #cbd5e1;display:inline-block;"></span>
-                <span>${pickedHex || '未拍攝'}</span>
-              </div>
-            </div>`;
-          }).join('');
-
-          sections.push(
-            `<div style="background:#f8fafc;border:2px solid #e2e8f0;border-radius:16px;padding:10px;">
-              <div style="font-size:13px;font-weight:900;color:var(--blue);margin-bottom:8px;">第 ${r + 1} 回合</div>
-              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">${cards}</div>
-            </div>`
-          );
-        }
-        el.finAllPhotosList.innerHTML = sections.join('');
-      }
-
       function submitRound() {
-        stopTimer();
+        if (state.hasSubmitted) return;
+        state.hasSubmitted = true;
+        if (!state.isMultiplayer || state.isSimMode || state.timeLeft <= 0) {
+          stopTimer();
+        }
         stopCamera();
 
         if (state.pickedColor) {
@@ -1242,40 +1181,20 @@
         }
         state.totalScore += state.roundScore;
         state.myRoundScores[state.currentRound - 1] = state.roundScore;
-        let roundPhotoUrl = null;
-        let roundThumbUrl = null;
-        try {
-          if (state.hasCaptured && el.canvas) {
-            roundPhotoUrl = el.canvas.toDataURL('image/jpeg', 0.65);
-            roundThumbUrl = createThumbnailDataUrl(el.canvas, 180);
-          }
-        } catch (e) {}
-        const roundEntry = {
-          round: state.currentRound,
-          score: state.roundScore,
-          targetHex: rgbToHex(state.targetColor.r, state.targetColor.g, state.targetColor.b),
-          pickedHex: state.pickedColor ? rgbToHex(state.pickedColor.r, state.pickedColor.g, state.pickedColor.b) : null,
-          photoUrl: roundPhotoUrl
-        };
-        state.myRoundHistory[state.currentRound - 1] = roundEntry;
         sfxResult(state.roundScore);
 
         if (state.isMultiplayer) {
           const me = state.players.find((p) => p.id === state.myId);
           const myHex = state.pickedColor ? rgbToHex(state.pickedColor.r, state.pickedColor.g, state.pickedColor.b) : '#9CA3AF';
-          const syncEntry = {
-            round: state.currentRound,
-            score: state.roundScore,
-            targetHex: roundEntry.targetHex,
-            pickedHex: roundEntry.pickedHex,
-            photoUrl: roundThumbUrl || roundPhotoUrl
-          };
           if (me) {
             me.lastScore = state.roundScore;
             me.score = state.totalScore;
             me.colorHex = myHex;
-            if (!Array.isArray(me.roundHistory)) me.roundHistory = [];
-            me.roundHistory[state.currentRound - 1] = syncEntry;
+            if (!Array.isArray(me.roundScores)) me.roundScores = [];
+            me.roundScores[state.currentRound - 1] = state.roundScore;
+          }
+          if (!state.submittedIds.includes(state.myId)) {
+            state.submittedIds.push(state.myId);
           }
           if (state.isSimMode) {
             state.players.forEach((p) => {
@@ -1283,18 +1202,18 @@
                 const simPts = Math.floor(Math.pow(Math.random(), 0.7) * 100);
                 p.lastScore = simPts;
                 p.score += simPts;
-                if (!Array.isArray(p.roundHistory)) p.roundHistory = [];
-                p.roundHistory[state.currentRound - 1] = {
-                  round: state.currentRound,
-                  score: simPts,
-                  targetHex: roundEntry.targetHex,
-                  pickedHex: null,
-                  photoUrl: null
-                };
+                if (!Array.isArray(p.roundScores)) p.roundScores = [];
+                p.roundScores[state.currentRound - 1] = simPts;
+                if (!state.submittedIds.includes(p.id)) state.submittedIds.push(p.id);
               }
             });
+            state.roundComplete = true;
           } else {
-            broadcastScore(state.roundScore, state.totalScore, myHex, syncEntry);
+            if (state.isHost) {
+              checkAndBroadcastRoundStatus();
+            } else {
+              broadcastScore(state.roundScore, state.totalScore, myHex);
+            }
           }
         }
 
@@ -1334,32 +1253,110 @@
           if (el.resPickedHex) el.resPickedHex.textContent = '未拍攝';
         }
 
+        const doneCount = state.submittedIds.length;
+        const totalCount = state.isMultiplayer ? Math.max(2, state.players.length) : 1;
+        const allDone = !state.isMultiplayer || (state.roundComplete && doneCount >= totalCount);
+
+        if (el.resWaitCard) {
+          const showWait = state.isMultiplayer && !allDone;
+          el.resWaitCard.classList.toggle('hidden', !showWait);
+          if (showWait) {
+            if (el.resWaitText) {
+              el.resWaitText.textContent = `⏳ 等待其他玩家完成本回合… (${doneCount}/${totalCount})`;
+            }
+            if (el.resWaitSub) {
+              el.resWaitSub.textContent = '所有玩家完成後才能進入下一回合';
+            }
+            updateTimerUI();
+          }
+        }
+
         if (el.resLeaderboardCard) {
           el.resLeaderboardCard.classList.toggle('hidden', !state.isMultiplayer);
           if (state.isMultiplayer) {
             if (el.resLeaderboardTitle) {
-              el.resLeaderboardTitle.textContent = isFinal ? '👑 最終派對排行榜' : '🏆 即時排行榜';
+              el.resLeaderboardTitle.textContent = isFinal && allDone ? '👑 最終派對排行榜（全部完成）' : '🏆 即時排行榜';
             }
             renderLeaderboard();
           }
         }
 
-        renderRoundPhotosGallery();
-
         if (el.btnNextOrAgain) {
-          el.btnNextOrAgain.textContent = isFinal ? '🔁 再玩一局' : '➡️ 下一回合';
+          if (!state.isMultiplayer) {
+            el.btnNextOrAgain.disabled = false;
+            el.btnNextOrAgain.style.opacity = '1';
+            el.btnNextOrAgain.style.pointerEvents = 'auto';
+            el.btnNextOrAgain.textContent = isFinal ? '🔁 再玩一局' : '➡️ 下一回合';
+          } else if (!state.isHost) {
+            el.btnNextOrAgain.disabled = true;
+            el.btnNextOrAgain.style.opacity = '0.45';
+            el.btnNextOrAgain.style.pointerEvents = 'none';
+            el.btnNextOrAgain.textContent = allDone
+              ? (isFinal ? '等待房主重開…' : '等待房主開始下一回合…')
+              : `等待房主及玩家 (${doneCount}/${totalCount})`;
+          } else if (!allDone) {
+            el.btnNextOrAgain.disabled = true;
+            el.btnNextOrAgain.style.opacity = '0.45';
+            el.btnNextOrAgain.style.pointerEvents = 'none';
+            el.btnNextOrAgain.textContent = `等待中 (${doneCount}/${totalCount})`;
+          } else {
+            el.btnNextOrAgain.disabled = false;
+            el.btnNextOrAgain.style.opacity = '1';
+            el.btnNextOrAgain.style.pointerEvents = 'auto';
+            el.btnNextOrAgain.textContent = isFinal ? '🔁 再玩一局' : '➡️ 下一回合';
+          }
         }
+      }
+
+      function renderLeaderboard() {
+        if (!el.resLeaderboardList) return;
+        const sorted = [...state.players].sort((a, b) => b.score - a.score);
+        el.resLeaderboardList.innerHTML = sorted.map((p, idx) => {
+          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+          const isMe = p.id === state.myId;
+          const scores = Array.isArray(p.roundScores) ? p.roundScores : [];
+          const breakdown = [];
+          for (let r = 0; r < state.currentRound; r++) {
+            const val = scores[r];
+            breakdown.push(`R${r + 1}: ${val !== undefined && val !== null ? val : '-'}`);
+          }
+          const roundsText = breakdown.length ? breakdown.join(' · ') : '';
+          return `<div class="lb-row ${isMe ? 'me' : ''}" style="flex-direction:column;align-items:stretch;gap:3px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span>${medal} ${escapeHtml(p.name)}${isMe ? ' (你)' : ''}</span>
+              <span style="color:var(--orange);font-weight:900;">${p.score} 分</span>
+            </div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-sub);">${roundsText}</div>
+          </div>`;
+        }).join('');
       }
 
       function renderFinishScreen() {
         const avg = Math.round(state.totalScore / Math.max(1, state.totalRounds));
+        const doneCount = state.submittedIds.length;
+        const totalCount = state.isMultiplayer ? Math.max(2, state.players.length) : 1;
+        const allDone = !state.isMultiplayer || (state.roundComplete && doneCount >= totalCount);
+
         if (el.finRoundsLabel) el.finRoundsLabel.textContent = `共 ${state.totalRounds} 回合`;
         if (el.finTotalScore) el.finTotalScore.textContent = String(state.totalScore);
         if (el.finAvgLabel) el.finAvgLabel.textContent = `平均每回合：${avg} 分（總滿分 ${state.totalRounds * 100}）`;
         if (el.finRankBadge) el.finRankBadge.textContent = getRank(avg);
 
+        if (el.finWaitCard) {
+          const showWait = state.isMultiplayer && !allDone;
+          el.finWaitCard.classList.toggle('hidden', !showWait);
+          if (showWait) {
+            if (el.finWaitText) {
+              el.finWaitText.textContent = `⏳ 等待其他玩家完成最後一回合… (${doneCount}/${totalCount})`;
+            }
+            updateTimerUI();
+          }
+        }
+
         if (el.finSummaryTitle) {
-          el.finSummaryTitle.textContent = state.isMultiplayer ? '👑 最終派對排行榜' : '📊 各回合分數總覽';
+          el.finSummaryTitle.textContent = state.isMultiplayer
+            ? (allDone ? '👑 最終派對排行榜' : '🏆 即時排行榜（結算中）')
+            : '📊 各回合分數總覽';
         }
 
         if (el.finSummaryList) {
@@ -1368,9 +1365,18 @@
             el.finSummaryList.innerHTML = sorted.map((p, idx) => {
               const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
               const isMe = p.id === state.myId;
-              return `<div class="lb-row ${isMe ? 'me' : ''}">
-                <span>${medal} ${escapeHtml(p.name)}${isMe ? ' (你)' : ''}</span>
-                <span style="color:var(--orange);font-weight:900;">${p.score} 分</span>
+              const scores = Array.isArray(p.roundScores) ? p.roundScores : [];
+              const breakdown = [];
+              for (let r = 0; r < state.totalRounds; r++) {
+                const val = scores[r];
+                breakdown.push(`R${r + 1}: ${val !== undefined && val !== null ? val : '-'}`);
+              }
+              return `<div class="lb-row ${isMe ? 'me' : ''}" style="flex-direction:column;align-items:stretch;gap:3px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <span>${medal} ${escapeHtml(p.name)}${isMe ? ' (你)' : ''}</span>
+                  <span style="color:var(--orange);font-weight:900;">${p.score} 分</span>
+                </div>
+                <div style="font-size:11px;font-weight:700;color:var(--text-sub);">${breakdown.join(' · ')}</div>
               </div>`;
             }).join('');
           } else {
@@ -1386,57 +1392,29 @@
           }
         }
 
-        if (el.finHistoryCard && el.finHistoryList) {
-          el.finHistoryCard.classList.remove('hidden');
-          const historyRows = [];
-          for (let r = 0; r < state.totalRounds; r++) {
-            const h = state.myRoundHistory[r];
-            const scoreVal = h ? h.score : (state.myRoundScores[r] !== undefined ? state.myRoundScores[r] : 0);
-            const targetHex = h ? h.targetHex : '#CCCCCC';
-            const pickedHex = h && h.pickedHex ? h.pickedHex : null;
-            const photoHtml = h && h.photoUrl
-              ? `<img src="${h.photoUrl}" alt="第 ${r + 1} 回合照片" style="width:68px;height:68px;object-fit:cover;border-radius:12px;border:2px solid #e5e7eb;flex-shrink:0;" />`
-              : `<div style="width:68px;height:68px;border-radius:12px;background:#f1f5f9;border:2px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#94a3b8;flex-shrink:0;">未拍照</div>`;
-            historyRows.push(
-              `<div style="display:flex;align-items:center;gap:12px;background:#f8fafc;border:2px solid #e2e8f0;border-radius:16px;padding:10px;">
-                ${photoHtml}
-                <div style="flex:1;min-width:0;">
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                    <span style="font-size:14px;font-weight:900;color:var(--text-main);">第 ${r + 1} 回合</span>
-                    <span style="font-size:15px;font-weight:900;color:var(--orange);">${scoreVal} 分</span>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--text-sub);font-family:monospace;">
-                    <span style="display:inline-flex;align-items:center;gap:4px;">
-                      <span style="width:14px;height:14px;border-radius:4px;background:${targetHex};border:1px solid #cbd5e1;display:inline-block;"></span>
-                      ${targetHex}
-                    </span>
-                    <span>→</span>
-                    <span style="display:inline-flex;align-items:center;gap:4px;">
-                      <span style="width:14px;height:14px;border-radius:4px;background:${pickedHex || '#9ca3af'};border:1px solid #cbd5e1;display:inline-block;"></span>
-                      ${pickedHex || '未拍攝'}
-                    </span>
-                  </div>
-                </div>
-              </div>`
-            );
+        if (el.btnFinAgain) {
+          if (!state.isMultiplayer) {
+            el.btnFinAgain.disabled = false;
+            el.btnFinAgain.style.opacity = '1';
+            el.btnFinAgain.style.pointerEvents = 'auto';
+            el.btnFinAgain.textContent = '🔁 再玩一局';
+          } else if (!state.isHost) {
+            el.btnFinAgain.disabled = true;
+            el.btnFinAgain.style.opacity = '0.45';
+            el.btnFinAgain.style.pointerEvents = 'none';
+            el.btnFinAgain.textContent = allDone ? '等待房主重開…' : `等待房主及玩家 (${doneCount}/${totalCount})`;
+          } else if (!allDone) {
+            el.btnFinAgain.disabled = true;
+            el.btnFinAgain.style.opacity = '0.45';
+            el.btnFinAgain.style.pointerEvents = 'none';
+            el.btnFinAgain.textContent = `等待中 (${doneCount}/${totalCount})`;
+          } else {
+            el.btnFinAgain.disabled = false;
+            el.btnFinAgain.style.opacity = '1';
+            el.btnFinAgain.style.pointerEvents = 'auto';
+            el.btnFinAgain.textContent = '🔁 再玩一局';
           }
-          el.finHistoryList.innerHTML = historyRows.join('');
         }
-
-        renderAllPlayersFinishGallery();
-      }
-
-      function renderLeaderboard() {
-        if (!el.resLeaderboardList) return;
-        const sorted = [...state.players].sort((a, b) => b.score - a.score);
-        el.resLeaderboardList.innerHTML = sorted.map((p, idx) => {
-          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-          const isMe = p.id === state.myId;
-          return `<div class="lb-row ${isMe ? 'me' : ''}">
-            <span>${medal} ${escapeHtml(p.name)}${isMe ? ' (你)' : ''}</span>
-            <span style="color:var(--orange);">${p.score} 分 <small style="color:var(--text-sub);">(+${p.lastScore || 0})</small></span>
-          </div>`;
-        }).join('');
       }
 
       function escapeHtml(str) {
@@ -1482,7 +1460,7 @@
         state.isHost = true;
         state.myName = (el.mpNickname && el.mpNickname.value.trim()) || '房主';
         state.roomCode = String(Math.floor(1000 + Math.random() * 9000));
-        state.players = [{ id: state.myId, name: state.myName, score: 0, lastScore: 0, colorHex: '#9CA3AF' }];
+        state.players = [{ id: state.myId, name: state.myName, score: 0, lastScore: 0, roundScores: [], colorHex: '#9CA3AF' }];
 
         if (el.mpRoomCode) el.mpRoomCode.textContent = state.roomCode;
         const joinUrl = `${location.origin}${location.pathname}?room=${state.roomCode}`;
@@ -1519,7 +1497,7 @@
         if (!data || !data.type) return;
         if (data.type === 'join') {
           if (!state.players.find((p) => p.id === data.id)) {
-            state.players.push({ id: data.id, name: data.name || '玩家', score: 0, lastScore: 0, colorHex: '#9CA3AF' });
+            state.players.push({ id: data.id, name: data.name || '玩家', score: 0, lastScore: 0, roundScores: [], colorHex: '#9CA3AF' });
           }
           renderLobbyPlayers();
           broadcast({ type: 'players', players: state.players });
@@ -1529,16 +1507,37 @@
             p.lastScore = data.lastScore;
             p.score = data.score;
             p.colorHex = data.colorHex;
-            if (data.roundEntry && data.roundEntry.round) {
-              if (!Array.isArray(p.roundHistory)) p.roundHistory = [];
-              p.roundHistory[data.roundEntry.round - 1] = data.roundEntry;
+            if (Array.isArray(data.roundScores)) {
+              p.roundScores = data.roundScores;
+            } else if (data.round) {
+              if (!Array.isArray(p.roundScores)) p.roundScores = [];
+              p.roundScores[data.round - 1] = data.lastScore;
             }
-            renderLeaderboard();
-            renderRoundPhotosGallery();
-            renderAllPlayersFinishGallery();
-            broadcast({ type: 'players', players: state.players });
+          }
+          if (data.round === state.currentRound && !state.submittedIds.includes(data.id)) {
+            state.submittedIds.push(data.id);
+          }
+          checkAndBroadcastRoundStatus();
+          const finScreen = document.getElementById('screen-finish');
+          if (finScreen && finScreen.classList.contains('active')) {
+            renderFinishScreen();
+          } else {
+            renderResultScreen();
           }
         }
+      }
+
+      function checkAndBroadcastRoundStatus() {
+        const total = Math.max(1, state.players.length);
+        state.roundComplete = state.submittedIds.length >= total;
+        if (state.roundComplete) stopTimer();
+        broadcast({
+          type: 'roundStatus',
+          players: state.players,
+          submittedIds: state.submittedIds,
+          roundComplete: state.roundComplete,
+          round: state.currentRound
+        });
       }
 
       function joinRoom(code) {
@@ -1553,6 +1552,8 @@
         state.roomCode = clean;
         state.myName = (el.mpNickname && el.mpNickname.value.trim()) || '玩家';
         if (el.mpRoomCode) el.mpRoomCode.textContent = clean;
+        if (el.btnMpCreate) el.btnMpCreate.classList.add('hidden');
+        if (el.btnMpSim) el.btnMpSim.classList.add('hidden');
         if (el.mpStatus) el.mpStatus.textContent = `正在連線至房間 ${clean}…`;
 
         try {
@@ -1575,13 +1576,25 @@
                 state.players = data.players;
                 renderLobbyPlayers();
                 renderLeaderboard();
-                renderRoundPhotosGallery();
-                renderAllPlayersFinishGallery();
+              } else if (data.type === 'roundStatus') {
+                state.players = data.players;
+                state.submittedIds = data.submittedIds || [];
+                state.roundComplete = !!data.roundComplete;
+                if (state.roundComplete) stopTimer();
+                const finScreen = document.getElementById('screen-finish');
+                const resScreen = document.getElementById('screen-result');
+                if (finScreen && finScreen.classList.contains('active')) {
+                  renderFinishScreen();
+                } else if (resScreen && resScreen.classList.contains('active')) {
+                  renderResultScreen();
+                } else {
+                  renderLeaderboard();
+                }
               } else if (data.type === 'startRound') {
                 state.totalRounds = data.totalRounds;
                 state.roundDuration = data.roundDuration;
                 state.currentRound = data.currentRound;
-                if (data.currentRound === 1) { state.totalScore = 0; state.myRoundScores = []; state.myRoundHistory = []; }
+                if (data.currentRound === 1) { state.totalScore = 0; state.myRoundScores = []; }
                 startRound(data.targetColor);
               }
             });
@@ -1595,11 +1608,12 @@
         });
       }
 
-      function broadcastScore(lastScore, totalScore, colorHex, roundEntry) {
+      function broadcastScore(lastScore, totalScore, colorHex) {
         if (state.isHost) {
           broadcast({ type: 'players', players: state.players });
         } else if (state.hostConn && state.hostConn.open) {
-          state.hostConn.send({ type: 'score', id: state.myId, lastScore, score: totalScore, colorHex, roundEntry: roundEntry || null });
+          const meObj = state.players.find((p) => p.id === state.myId);
+          state.hostConn.send({ type: 'score', id: state.myId, lastScore, score: totalScore, colorHex, round: state.currentRound, roundScores: meObj && Array.isArray(meObj.roundScores) ? meObj.roundScores : [] });
         }
       }
 
@@ -1610,8 +1624,8 @@
         state.myName = (el.mpNickname && el.mpNickname.value.trim()) || '你';
         state.roomCode = '8888';
         const botNames = ['阿明', '小美', '阿強', '嘉欣', '子軒', '心怡', '偉文', '詠恩', '浩然'];
-        state.players = [{ id: state.myId, name: state.myName, score: 0, lastScore: 0, colorHex: '#9CA3AF' }]
-          .concat(botNames.map((n, i) => ({ id: 'bot-' + i, name: n, score: 0, lastScore: 0, colorHex: '#9CA3AF' })));
+        state.players = [{ id: state.myId, name: state.myName, score: 0, lastScore: 0, roundScores: [], colorHex: '#9CA3AF' }]
+          .concat(botNames.map((n, i) => ({ id: 'bot-' + i, name: n, score: 0, lastScore: 0, roundScores: [], colorHex: '#9CA3AF' })));
         if (el.mpRoomCode) el.mpRoomCode.textContent = '8888';
         renderQRCode('colorshoot://sim/8888');
         renderLobbyPlayers();
@@ -1668,23 +1682,26 @@
           resTargetHex: document.getElementById('res-target-hex'),
           resPickedSwatch: document.getElementById('res-picked-swatch'),
           resPickedHex: document.getElementById('res-picked-hex'),
+          resWaitCard: document.getElementById('res-wait-card'),
+          resWaitText: document.getElementById('res-wait-text'),
+          resWaitSub: document.getElementById('res-wait-sub'),
+          resWaitTimer: document.getElementById('res-wait-timer'),
+          resWaitFill: document.getElementById('res-wait-fill'),
           resLeaderboardCard: document.getElementById('res-leaderboard-card'),
           resLeaderboardTitle: document.getElementById('res-leaderboard-title'),
           resLeaderboardList: document.getElementById('res-leaderboard-list'),
-          resAllPhotosCard: document.getElementById('res-all-photos-card'),
-          resAllPhotosGrid: document.getElementById('res-all-photos-grid'),
           btnBackMenu: document.getElementById('btn-back-menu'),
           btnNextOrAgain: document.getElementById('btn-next-or-again'),
           finRoundsLabel: document.getElementById('fin-rounds-label'),
           finTotalScore: document.getElementById('fin-total-score'),
           finAvgLabel: document.getElementById('fin-avg-label'),
           finRankBadge: document.getElementById('fin-rank-badge'),
+          finWaitCard: document.getElementById('fin-wait-card'),
+          finWaitText: document.getElementById('fin-wait-text'),
+          finWaitTimer: document.getElementById('fin-wait-timer'),
+          finWaitFill: document.getElementById('fin-wait-fill'),
           finSummaryTitle: document.getElementById('fin-summary-title'),
           finSummaryList: document.getElementById('fin-summary-list'),
-          finHistoryCard: document.getElementById('fin-history-card'),
-          finHistoryList: document.getElementById('fin-history-list'),
-          finAllPhotosCard: document.getElementById('fin-all-photos-card'),
-          finAllPhotosList: document.getElementById('fin-all-photos-list'),
           btnFinMenu: document.getElementById('btn-fin-menu'),
           btnFinAgain: document.getElementById('btn-fin-again')
         };
@@ -1722,12 +1739,13 @@
           state.currentRound = 1;
           state.totalScore = 0;
           state.myRoundScores = [];
-          state.myRoundHistory = [];
           startRound();
         });
 
         bindClick(el.btnOpenMp, () => {
           sfxClick();
+          if (el.btnMpCreate) el.btnMpCreate.classList.remove('hidden');
+          if (el.btnMpSim) el.btnMpSim.classList.remove('hidden');
           showScreen('screen-mp-lobby');
         });
 
@@ -1756,8 +1774,7 @@
           state.currentRound = 1;
           state.totalScore = 0;
           state.myRoundScores = [];
-          state.myRoundHistory = [];
-          state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; p.roundHistory = []; });
+          state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; });
           const target = randomVibrantRGB();
           if (!state.isSimMode) {
             broadcast({
@@ -1796,21 +1813,19 @@
           startCamera();
         });
 
-        if (el.canvas) {
-          el.canvas.addEventListener('pointerdown', startReticleDrag);
-          el.canvas.addEventListener('pointermove', moveReticleDrag);
-          el.canvas.addEventListener('pointerup', endReticleDrag);
-          el.canvas.addEventListener('pointercancel', endReticleDrag);
-        }
+        [el.canvas, el.sampleRing].forEach((node) => {
+          if (!node) return;
+          node.addEventListener('pointerdown', startReticleDrag);
+          node.addEventListener('pointermove', moveReticleDrag);
+          node.addEventListener('pointerup', endReticleDrag);
+          node.addEventListener('pointercancel', endReticleDrag);
+        });
 
-        if (el.sampleRing) {
-          el.sampleRing.addEventListener('pointerdown', startReticleDrag);
-          el.sampleRing.addEventListener('pointermove', moveReticleDrag);
-          el.sampleRing.addEventListener('pointerup', endReticleDrag);
-          el.sampleRing.addEventListener('pointercancel', endReticleDrag);
-        }
-
-        window.addEventListener('resize', repositionReticle);
+        window.addEventListener('resize', () => {
+          if (state.hasCaptured && state.pickedColor) {
+            positionReticle(state.pickedNormX, state.pickedNormY);
+          }
+        });
 
         bindClick(el.btnSubmit, () => {
           if (!state.pickedColor) return;
@@ -1826,19 +1841,18 @@
         });
 
         bindClick(el.btnNextOrAgain, () => {
+          if (state.isMultiplayer && (!state.roundComplete || !state.isHost)) return;
           sfxClick();
           if (state.currentRound >= state.totalRounds) {
             state.currentRound = 1;
             state.totalScore = 0;
-            state.myRoundScores = [];
-            state.myRoundHistory = [];
             if (state.isMultiplayer) {
-              state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundHistory = []; });
+              state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; });
             }
           } else {
             state.currentRound += 1;
           }
-          const target = randomVibrantRGB();
+          const target = generateDistinctTargetColor(state.currentRound > 1 ? state.targetColor : null);
           if (state.isMultiplayer && state.isHost && !state.isSimMode) {
             broadcast({
               type: 'startRound',
@@ -1859,13 +1873,13 @@
         });
 
         bindClick(el.btnFinAgain, () => {
+          if (state.isMultiplayer && (!state.roundComplete || !state.isHost)) return;
           sfxClick();
           state.currentRound = 1;
           state.totalScore = 0;
           state.myRoundScores = [];
-          state.myRoundHistory = [];
           if (state.isMultiplayer) {
-            state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundHistory = []; });
+            state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; });
           }
           const target = randomVibrantRGB();
           if (state.isMultiplayer && state.isHost && !state.isSimMode) {
@@ -1884,7 +1898,13 @@
           const params = new URLSearchParams(window.location.search);
           const roomParam = params.get('room');
           if (roomParam && el.mpJoinInput) {
-            el.mpJoinInput.value = roomParam.slice(0, 4);
+            const code = roomParam.slice(0, 4);
+            el.mpJoinInput.value = code;
+            if (el.mpRoomCode) el.mpRoomCode.textContent = code;
+            if (el.btnMpCreate) el.btnMpCreate.classList.add('hidden');
+            if (el.btnMpSim) el.btnMpSim.classList.add('hidden');
+            if (el.btnMpStart) el.btnMpStart.classList.add('hidden');
+            if (el.mpStatus) el.mpStatus.textContent = `已掃描房號 ${code}，請輸入暱稱後按「加入」`;
             showScreen('screen-mp-lobby');
           }
         } catch (e) {}
