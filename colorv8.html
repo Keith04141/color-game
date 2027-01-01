@@ -662,6 +662,49 @@
           <div style="font-size:12px;font-weight:800;">目標顏色</div>
           <div id="res-target-hex" style="font-size:12px;color:var(--text-sub);font-family:monospace;">#000000</div>
         </div>
+        <div>
+          <div id="res-picked-swatch" class="big-swatch"></div>
+          <div style="font-size:12px;font-weight:800;">你的顏色</div>
+          <div id="res-picked-hex" style="font-size:12px;color:var(--text-sub);font-family:monospace;">未拍攝</div>
+        </div>
+      </div>
+
+      <div class="card hidden" id="res-wait-card" style="text-align:center;background:#eff6ff;border-color:#bfdbfe;">
+        <div id="res-wait-text" style="font-size:14px;font-weight:800;color:#1d4ed8;">⏳ 等待其他玩家完成本回合… (1/2)</div>
+        <div id="res-wait-sub" style="font-size:12px;font-weight:700;color:#64748b;margin-top:4px;">所有玩家完成後才能進入下一回合</div>
+      </div>
+
+      <div class="card hidden" id="res-leaderboard-card">
+        <div class="seg-label" id="res-leaderboard-title">🏆 即時排行榜</div>
+        <div class="leaderboard-list" id="res-leaderboard-list"></div>
+      </div>
+
+      <div class="btn-row" style="margin-top:auto;">
+        <button id="btn-back-menu" class="btn-main btn-white" type="button">回主選單</button>
+        <button id="btn-next-or-again" class="btn-main btn-orange" type="button">下一回合</button>
+      </div>
+    </section>
+
+    <!-- ==================== FINISH SCREEN ==================== -->
+    <section id="screen-finish" class="screen">
+      <div class="top-bar">
+        <span style="font-weight:900;font-size:14px;">🎉 遊戲完成</span>
+        <span id="fin-rounds-label" style="font-weight:900;font-size:13px;color:var(--orange);">共 3 回合</span>
+      </div>
+
+      <div class="card" style="text-align:center;">
+        <div style="font-size:44px;line-height:1.1;margin-bottom:4px;">🏆</div>
+        <div id="fin-headline" style="font-size:20px;font-weight:900;margin-bottom:4px;">最終總分</div>
+        <div class="result-score" id="fin-total-score">0</div>
+        <div id="fin-avg-label" style="font-size:13px;font-weight:800;color:var(--text-sub);">平均每回合：0 分</div>
+        <div id="fin-rank-badge" class="rank-badge" style="margin-top:8px;">✨ 非常接近！</div>
+      </div>
+
+      <div class="card hidden" id="fin-wait-card" style="text-align:center;background:#eff6ff;border-color:#bfdbfe;">
+        <div id="fin-wait-text" style="font-size:14px;font-weight:800;color:#1d4ed8;">⏳ 等待其他玩家完成最後一回合…</div>
+        <div style="font-size:12px;font-weight:700;color:#64748b;margin-top:4px;">所有玩家完成後才能再玩一局</div>
+      </div>
+
       <div class="card" id="fin-summary-card">
         <div class="seg-label" id="fin-summary-title">📊 各回合分數總覽</div>
         <div class="leaderboard-list" id="fin-summary-list" style="max-height:240px;"></div>
@@ -827,7 +870,7 @@
 
       // -------------------- Navigation --------------------
       function showScreen(id) {
-        ['screen-menu', 'screen-mp-lobby', 'screen-game', 'screen-result'].forEach((sid) => {
+        ['screen-menu', 'screen-mp-lobby', 'screen-game', 'screen-result', 'screen-finish'].forEach((sid) => {
           const node = document.getElementById(sid);
           if (node) node.classList.toggle('active', sid === id);
         });
@@ -1090,10 +1133,70 @@
           photoUrl: roundPhotoUrl
         };
         sfxResult(state.roundScore);
+
+        if (state.isMultiplayer) {
+          const me = state.players.find((p) => p.id === state.myId);
+          const myHex = state.pickedColor ? rgbToHex(state.pickedColor.r, state.pickedColor.g, state.pickedColor.b) : '#9CA3AF';
+          if (me) {
+            me.lastScore = state.roundScore;
+            me.score = state.totalScore;
+            me.colorHex = myHex;
+          }
+          if (state.isSimMode) {
+            state.players.forEach((p) => {
+              if (p.id !== state.myId) {
+                const simPts = Math.floor(Math.pow(Math.random(), 0.7) * 100);
+                p.lastScore = simPts;
+                p.score += simPts;
+              }
+            });
+          } else {
+            broadcastScore(state.roundScore, state.totalScore, myHex);
+          }
+        }
+
+        if (state.currentRound >= state.totalRounds) {
+          renderFinishScreen();
+          showScreen('screen-finish');
+        } else {
+          renderResultScreen();
+          showScreen('screen-result');
+        }
+      }
+
+      function renderFinishScreen() {
+        const avg = Math.round(state.totalScore / Math.max(1, state.totalRounds));
+        if (el.finRoundsLabel) el.finRoundsLabel.textContent = `共 ${state.totalRounds} 回合`;
+        if (el.finTotalScore) el.finTotalScore.textContent = String(state.totalScore);
+        if (el.finAvgLabel) el.finAvgLabel.textContent = `平均每回合：${avg} 分（總滿分 ${state.totalRounds * 100}）`;
+        if (el.finRankBadge) el.finRankBadge.textContent = getRank(avg);
+
         if (el.finSummaryTitle) {
-          el.finSummaryTitle.textContent = state.isMultiplayer
-            ? (allDone ? '👑 最終派對排行榜' : '🏆 即時排行榜（結算中）')
-            : '📊 各回合分數總覽';
+          el.finSummaryTitle.textContent = state.isMultiplayer ? '👑 最終派對排行榜' : '📊 各回合分數總覽';
+        }
+
+        if (el.finSummaryList) {
+          if (state.isMultiplayer) {
+            const sorted = [...state.players].sort((a, b) => b.score - a.score);
+            el.finSummaryList.innerHTML = sorted.map((p, idx) => {
+              const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+              const isMe = p.id === state.myId;
+              return `<div class="lb-row ${isMe ? 'me' : ''}">
+                <span>${medal} ${escapeHtml(p.name)}${isMe ? ' (你)' : ''}</span>
+                <span style="color:var(--orange);font-weight:900;">${p.score} 分</span>
+              </div>`;
+            }).join('');
+          } else {
+            const rows = [];
+            for (let r = 0; r < state.totalRounds; r++) {
+              const val = state.myRoundScores[r];
+              rows.push(`<div class="lb-row">
+                <span>第 ${r + 1} 回合</span>
+                <span style="color:var(--orange);font-weight:900;">${val !== undefined ? val : 0} 分</span>
+              </div>`);
+            }
+            el.finSummaryList.innerHTML = rows.join('');
+          }
         }
 
         if (el.finHistoryCard && el.finHistoryList) {
@@ -1131,63 +1234,6 @@
             );
           }
           el.finHistoryList.innerHTML = historyRows.join('');
-        }
-          if (state.isSimMode) {
-            state.players.forEach((p) => {
-              if (p.id !== state.myId) {
-                const simPts = Math.floor(Math.pow(Math.random(), 0.7) * 100);
-                p.lastScore = simPts;
-                p.score += simPts;
-              }
-            });
-          } else {
-            broadcastScore(state.roundScore, state.totalScore, myHex);
-          }
-        }
-
-        renderResultScreen();
-        showScreen('screen-result');
-      }
-
-      function renderResultScreen() {
-        const isFinal = state.currentRound >= state.totalRounds;
-        if (el.resRoundLabel) {
-          el.resRoundLabel.textContent = isFinal
-            ? `🎉 最終結算（共 ${state.totalRounds} 回合）`
-            : `第 ${state.currentRound} / ${state.totalRounds} 回合結果`;
-        }
-        if (el.resTotalLabel) el.resTotalLabel.textContent = `累計：${state.totalScore} 分`;
-        if (el.resScore) el.resScore.textContent = String(state.roundScore);
-        if (el.resDelta) {
-          el.resDelta.textContent = state.lastDelta === null ? '色差 Δ --（未拍攝）' : `色差 Δ ${state.lastDelta.toFixed(1)}`;
-        }
-        if (el.resRankBadge) el.resRankBadge.textContent = getRank(state.roundScore);
-
-        const targetHex = rgbToHex(state.targetColor.r, state.targetColor.g, state.targetColor.b);
-        if (el.resTargetSwatch) el.resTargetSwatch.style.background = targetHex;
-        if (el.resTargetHex) el.resTargetHex.textContent = targetHex;
-
-        if (state.pickedColor) {
-          const pickedHex = rgbToHex(state.pickedColor.r, state.pickedColor.g, state.pickedColor.b);
-          if (el.resPickedSwatch) el.resPickedSwatch.style.background = pickedHex;
-          if (el.resPickedHex) el.resPickedHex.textContent = pickedHex;
-        } else {
-          if (el.resPickedSwatch) el.resPickedSwatch.style.background = '#9ca3af';
-          if (el.resPickedHex) el.resPickedHex.textContent = '未拍攝';
-        }
-
-        if (el.resLeaderboardCard) {
-          el.resLeaderboardCard.classList.toggle('hidden', !state.isMultiplayer);
-          if (state.isMultiplayer) {
-            if (el.resLeaderboardTitle) {
-              el.resLeaderboardTitle.textContent = isFinal ? '👑 最終派對排行榜' : '🏆 即時排行榜';
-            }
-            renderLeaderboard();
-          }
-        }
-
-        if (el.btnNextOrAgain) {
-          el.btnNextOrAgain.textContent = isFinal ? '🔁 再玩一局' : '➡️ 下一回合';
         }
       }
 
@@ -1424,6 +1470,16 @@
           resTargetSwatch: document.getElementById('res-target-swatch'),
           resTargetHex: document.getElementById('res-target-hex'),
           resPickedSwatch: document.getElementById('res-picked-swatch'),
+          resPickedHex: document.getElementById('res-picked-hex'),
+          resLeaderboardCard: document.getElementById('res-leaderboard-card'),
+          resLeaderboardTitle: document.getElementById('res-leaderboard-title'),
+          resLeaderboardList: document.getElementById('res-leaderboard-list'),
+          btnBackMenu: document.getElementById('btn-back-menu'),
+          btnNextOrAgain: document.getElementById('btn-next-or-again'),
+          finRoundsLabel: document.getElementById('fin-rounds-label'),
+          finTotalScore: document.getElementById('fin-total-score'),
+          finAvgLabel: document.getElementById('fin-avg-label'),
+          finRankBadge: document.getElementById('fin-rank-badge'),
           finSummaryTitle: document.getElementById('fin-summary-title'),
           finSummaryList: document.getElementById('fin-summary-list'),
           finHistoryCard: document.getElementById('fin-history-card'),
@@ -1501,6 +1557,8 @@
           state.myRoundScores = [];
           state.myRoundHistory = [];
           state.players.forEach((p) => { p.score = 0; p.lastScore = 0; p.roundScores = []; });
+          const target = randomVibrantRGB();
+          if (!state.isSimMode) {
             broadcast({
               type: 'startRound',
               totalRounds: state.totalRounds,
@@ -1565,14 +1623,15 @@
           stopCamera();
           showScreen('screen-menu');
         });
-        bindClick(el.btnFinAgain, () => {
-          if (state.isMultiplayer && (!state.roundComplete || !state.isHost)) return;
+
+        bindClick(el.btnNextOrAgain, () => {
           sfxClick();
-          state.currentRound = 1;
-          state.totalScore = 0;
-          state.myRoundScores = [];
-          state.myRoundHistory = [];
-          if (state.isMultiplayer) {
+          if (state.currentRound >= state.totalRounds) {
+            state.currentRound = 1;
+            state.totalScore = 0;
+            state.myRoundScores = [];
+            state.myRoundHistory = [];
+            if (state.isMultiplayer) {
               state.players.forEach((p) => { p.score = 0; p.lastScore = 0; });
             }
           } else {
@@ -1585,6 +1644,35 @@
               totalRounds: state.totalRounds,
               roundDuration: state.roundDuration,
               currentRound: state.currentRound,
+              targetColor: target
+            });
+          }
+          startRound(target);
+        });
+
+        bindClick(el.btnFinMenu, () => {
+          sfxClick();
+          stopTimer();
+          stopCamera();
+          showScreen('screen-menu');
+        });
+
+        bindClick(el.btnFinAgain, () => {
+          sfxClick();
+          state.currentRound = 1;
+          state.totalScore = 0;
+          state.myRoundScores = [];
+          state.myRoundHistory = [];
+          if (state.isMultiplayer) {
+            state.players.forEach((p) => { p.score = 0; p.lastScore = 0; });
+          }
+          const target = randomVibrantRGB();
+          if (state.isMultiplayer && state.isHost && !state.isSimMode) {
+            broadcast({
+              type: 'startRound',
+              totalRounds: state.totalRounds,
+              roundDuration: state.roundDuration,
+              currentRound: 1,
               targetColor: target
             });
           }
