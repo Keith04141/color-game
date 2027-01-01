@@ -669,6 +669,11 @@
         </div>
       </div>
 
+      <div class="card hidden" id="res-wait-card" style="text-align:center;background:#eff6ff;border-color:#bfdbfe;">
+        <div id="res-wait-text" style="font-size:14px;font-weight:800;color:#1d4ed8;">⏳ 等待其他玩家完成本回合… (1/2)</div>
+        <div id="res-wait-sub" style="font-size:12px;font-weight:700;color:#64748b;margin-top:4px;">所有玩家完成後才能進入下一回合</div>
+      </div>
+
       <div class="card hidden" id="res-leaderboard-card">
         <div class="seg-label" id="res-leaderboard-title">🏆 即時排行榜</div>
         <div class="leaderboard-list" id="res-leaderboard-list"></div>
@@ -706,6 +711,8 @@
         isMultiplayer: false,
         isSimMode: false,
         isHost: false,
+        roundComplete: false,
+        submittedIds: [],
         roomCode: '',
         peer: null,
         conns: [],
@@ -1039,6 +1046,8 @@
       function startRound(customTarget) {
         stopTimer();
         state.pickedColor = null;
+        state.roundComplete = false;
+        state.submittedIds = [];
         state.targetColor = customTarget || randomVibrantRGB();
         state.timeLeft = state.roundDuration;
 
@@ -1083,16 +1092,25 @@
             me.score = state.totalScore;
             me.colorHex = myHex;
           }
+          if (!state.submittedIds.includes(state.myId)) {
+            state.submittedIds.push(state.myId);
+          }
           if (state.isSimMode) {
             state.players.forEach((p) => {
               if (p.id !== state.myId) {
                 const simPts = Math.floor(Math.pow(Math.random(), 0.7) * 100);
                 p.lastScore = simPts;
                 p.score += simPts;
+                if (!state.submittedIds.includes(p.id)) state.submittedIds.push(p.id);
               }
             });
+            state.roundComplete = true;
           } else {
-            broadcastScore(state.roundScore, state.totalScore, myHex);
+            if (state.isHost) {
+              checkAndBroadcastRoundStatus();
+            } else {
+              broadcastScore(state.roundScore, state.totalScore, myHex);
+            }
           }
         }
 
@@ -1127,18 +1145,51 @@
           if (el.resPickedHex) el.resPickedHex.textContent = '未拍攝';
         }
 
+        const doneCount = state.submittedIds.length;
+        const totalCount = Math.max(1, state.players.length);
+        const allDone = !state.isMultiplayer || state.roundComplete || doneCount >= totalCount;
+
+        if (el.resWaitCard) {
+          const showWait = state.isMultiplayer && !allDone;
+          el.resWaitCard.classList.toggle('hidden', !showWait);
+          if (showWait) {
+            if (el.resWaitText) {
+              el.resWaitText.textContent = `⏳ 等待其他玩家完成本回合… (${doneCount}/${totalCount})`;
+            }
+            if (el.resWaitSub) {
+              el.resWaitSub.textContent = '所有玩家完成後才能進入下一回合';
+            }
+          }
+        }
+
         if (el.resLeaderboardCard) {
           el.resLeaderboardCard.classList.toggle('hidden', !state.isMultiplayer);
           if (state.isMultiplayer) {
             if (el.resLeaderboardTitle) {
-              el.resLeaderboardTitle.textContent = isFinal ? '👑 最終派對排行榜' : '🏆 即時排行榜';
+              el.resLeaderboardTitle.textContent = isFinal && allDone ? '👑 最終派對排行榜（全部完成）' : '🏆 即時排行榜';
             }
             renderLeaderboard();
           }
         }
 
         if (el.btnNextOrAgain) {
-          el.btnNextOrAgain.textContent = isFinal ? '🔁 再玩一局' : '➡️ 下一回合';
+          if (!state.isMultiplayer) {
+            el.btnNextOrAgain.disabled = false;
+            el.btnNextOrAgain.style.opacity = '1';
+            el.btnNextOrAgain.textContent = isFinal ? '🔁 再玩一局' : '➡️ 下一回合';
+          } else if (!allDone) {
+            el.btnNextOrAgain.disabled = true;
+            el.btnNextOrAgain.style.opacity = '0.45';
+            el.btnNextOrAgain.textContent = `等待中 (${doneCount}/${totalCount})`;
+          } else if (!state.isHost) {
+            el.btnNextOrAgain.disabled = true;
+            el.btnNextOrAgain.style.opacity = '0.45';
+            el.btnNextOrAgain.textContent = isFinal ? '等待房主重開…' : '等待房主開始下一回合…';
+          } else {
+            el.btnNextOrAgain.disabled = false;
+            el.btnNextOrAgain.style.opacity = '1';
+            el.btnNextOrAgain.textContent = isFinal ? '🔁 再玩一局' : '➡️ 下一回合';
+          }
         }
       }
 
@@ -1245,10 +1296,25 @@
             p.lastScore = data.lastScore;
             p.score = data.score;
             p.colorHex = data.colorHex;
-            renderLeaderboard();
-            broadcast({ type: 'players', players: state.players });
           }
+          if (data.round === state.currentRound && !state.submittedIds.includes(data.id)) {
+            state.submittedIds.push(data.id);
+          }
+          checkAndBroadcastRoundStatus();
+          renderResultScreen();
         }
+      }
+
+      function checkAndBroadcastRoundStatus() {
+        const total = Math.max(1, state.players.length);
+        state.roundComplete = state.submittedIds.length >= total;
+        broadcast({
+          type: 'roundStatus',
+          players: state.players,
+          submittedIds: state.submittedIds,
+          roundComplete: state.roundComplete,
+          round: state.currentRound
+        });
       }
 
       function joinRoom(code) {
@@ -1285,6 +1351,16 @@
                 state.players = data.players;
                 renderLobbyPlayers();
                 renderLeaderboard();
+              } else if (data.type === 'roundStatus') {
+                state.players = data.players;
+                state.submittedIds = data.submittedIds || [];
+                state.roundComplete = !!data.roundComplete;
+                const resScreen = document.getElementById('screen-result');
+                if (resScreen && resScreen.classList.contains('active')) {
+                  renderResultScreen();
+                } else {
+                  renderLeaderboard();
+                }
               } else if (data.type === 'startRound') {
                 state.totalRounds = data.totalRounds;
                 state.roundDuration = data.roundDuration;
@@ -1307,7 +1383,7 @@
         if (state.isHost) {
           broadcast({ type: 'players', players: state.players });
         } else if (state.hostConn && state.hostConn.open) {
-          state.hostConn.send({ type: 'score', id: state.myId, lastScore, score: totalScore, colorHex });
+          state.hostConn.send({ type: 'score', id: state.myId, lastScore, score: totalScore, colorHex, round: state.currentRound });
         }
       }
 
@@ -1376,6 +1452,9 @@
           resTargetHex: document.getElementById('res-target-hex'),
           resPickedSwatch: document.getElementById('res-picked-swatch'),
           resPickedHex: document.getElementById('res-picked-hex'),
+          resWaitCard: document.getElementById('res-wait-card'),
+          resWaitText: document.getElementById('res-wait-text'),
+          resWaitSub: document.getElementById('res-wait-sub'),
           resLeaderboardCard: document.getElementById('res-leaderboard-card'),
           resLeaderboardTitle: document.getElementById('res-leaderboard-title'),
           resLeaderboardList: document.getElementById('res-leaderboard-list'),
@@ -1514,6 +1593,7 @@
         });
 
         bindClick(el.btnNextOrAgain, () => {
+          if (state.isMultiplayer && (!state.roundComplete || !state.isHost)) return;
           sfxClick();
           if (state.currentRound >= state.totalRounds) {
             state.currentRound = 1;
