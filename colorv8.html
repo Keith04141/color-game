@@ -1164,6 +1164,48 @@
         }
       }
 
+      function renderResultScreen() {
+        const isFinal = state.currentRound >= state.totalRounds;
+        if (el.resRoundLabel) {
+          el.resRoundLabel.textContent = isFinal
+            ? `🎉 最終結算（共 ${state.totalRounds} 回合）`
+            : `第 ${state.currentRound} / ${state.totalRounds} 回合結果`;
+        }
+        if (el.resTotalLabel) el.resTotalLabel.textContent = `累計：${state.totalScore} 分`;
+        if (el.resScore) el.resScore.textContent = String(state.roundScore);
+        if (el.resDelta) {
+          el.resDelta.textContent = state.lastDelta === null ? '色差 Δ --（未拍攝）' : `色差 Δ ${state.lastDelta.toFixed(1)}`;
+        }
+        if (el.resRankBadge) el.resRankBadge.textContent = getRank(state.roundScore);
+
+        const targetHex = rgbToHex(state.targetColor.r, state.targetColor.g, state.targetColor.b);
+        if (el.resTargetSwatch) el.resTargetSwatch.style.background = targetHex;
+        if (el.resTargetHex) el.resTargetHex.textContent = targetHex;
+
+        if (state.pickedColor) {
+          const pickedHex = rgbToHex(state.pickedColor.r, state.pickedColor.g, state.pickedColor.b);
+          if (el.resPickedSwatch) el.resPickedSwatch.style.background = pickedHex;
+          if (el.resPickedHex) el.resPickedHex.textContent = pickedHex;
+        } else {
+          if (el.resPickedSwatch) el.resPickedSwatch.style.background = '#9ca3af';
+          if (el.resPickedHex) el.resPickedHex.textContent = '未拍攝';
+        }
+
+        if (el.resLeaderboardCard) {
+          el.resLeaderboardCard.classList.toggle('hidden', !state.isMultiplayer);
+          if (state.isMultiplayer) {
+            if (el.resLeaderboardTitle) {
+              el.resLeaderboardTitle.textContent = isFinal ? '👑 最終派對排行榜' : '🏆 即時排行榜';
+            }
+            renderLeaderboard();
+          }
+        }
+
+        if (el.btnNextOrAgain) {
+          el.btnNextOrAgain.textContent = isFinal ? '🔁 再玩一局' : '➡️ 下一回合';
+        }
+      }
+
       function renderFinishScreen() {
         const avg = Math.round(state.totalScore / Math.max(1, state.totalRounds));
         if (el.finRoundsLabel) el.finRoundsLabel.textContent = `共 ${state.totalRounds} 回合`;
